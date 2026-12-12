@@ -30,7 +30,8 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
-  # The Windows icon and manifest resources are committed as .syso files.
+  # The Windows icon, manifest and version resources are committed as .syso
+  # files (version "dev"; release.yml stamps the tag).
   # Check that they still rebuild byte for byte from the sources in winres/.
   # On Windows, because the go:generate lines live in a Windows-only file and
   # also build and run a helper tool (GOOS=windows elsewhere would build that

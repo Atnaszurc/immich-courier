@@ -7,8 +7,7 @@ import (
 )
 
 //go:generate go run ../../tools/winicon -o winres/app.ico
-//go:generate go tool rsrc -manifest winres/app.manifest -ico winres/app.ico -arch amd64 -o rsrc_windows_amd64.syso
-//go:generate go tool rsrc -manifest winres/app.manifest -ico winres/app.ico -arch arm64 -o rsrc_windows_arm64.syso
+//go:generate go run ../../tools/winres
 
 func isWindows() bool { return true }
 func isDarwin() bool  { return false }

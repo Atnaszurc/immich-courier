@@ -136,7 +136,6 @@ vendoring Immich's generated SDK or copying server code.
 
 ## Later / maybe
 
-- Per-folder "add to album".
 - Per-folder post-upload action: keep / move to `uploaded/` / delete.
 - Sidecars (.xmp), Live Photos (HEIC+MOV), RAW+JPEG pairing.
 - Pause/resume, bandwidth limit, metered-network awareness.
@@ -180,8 +179,9 @@ vendoring Immich's generated SDK or copying server code.
   sets `consoleAllocationPolicy=detached` (Windows 11 24H2 / build 26100+), so starting it from
   Explorer or at login opens no console window; verified on build 26300. Older Windows ignores the
   policy: the tray then frees the console it was given (a brief flash), and **CLI behavior on older
-  Windows may vary**. Manifest + exe icon are embedded via `rsrc` (pinned with `go get -tool`);
-  the generated `rsrc_windows_*.syso` files are committed, regenerate with `go generate ./cmd/immich-courier`. The CLI is mainly for Linux/macOS; Windows users are expected to use the tray
+  Windows may vary**. Manifest, exe icon and version info are embedded by `tools/winres` (uses the
+  `coff`/`ico` packages of `github.com/akavel/rsrc`, whose CLI can't add a version resource);
+  the generated `rsrc_windows_*.syso` files are committed with version `dev`, regenerate with `go generate ./cmd/immich-courier`. The CLI is mainly for Linux/macOS; Windows users are expected to use the tray
   (and the official Immich CLI exists for scripted bulk uploads).
 - IPC: HTTP over a Unix domain socket (`courier.sock` next to the config; Windows 10 1803+
   supports AF_UNIX). If that path exceeds ~100 bytes (sun_path limit), a hashed name in a private
@@ -222,11 +222,32 @@ vendoring Immich's generated SDK or copying server code.
   (`rescan_minutes`, 5–60 min, default 15). Saved immediately; config rejects out-of-range values
   (settle 1–3600 s, rescan 1–1440 min, 0 = default); non-preset values from the file show as "custom".
 
+## Per-folder upload options (planned v0.3.0, from tester feedback 2026-12-12)
+
+Requested by the custom-headers tester after v0.2.0-beta.1. All three are per folder, set in
+the settings page, and stay upload-only (the app never removes anything from Immich).
+
+- **Upload as archived:** `visibility: archive` on `POST /api/assets`, so the files stay off
+  the timeline. Check on a real server whether this needs more than `asset.upload`.
+- **Albums:** a list per folder. After upload, `PUT /api/albums/assets` (addAssetsToAlbums)
+  with the returned asset ID. Needs `albumAsset.create`; `album.read` to pick existing ones,
+  `album.create` only if the app may create missing albums by name.
+- **Tags:** a list per folder. `PUT /api/tags/assets` (bulkTagAssets). Needs `tag.asset`;
+  `tag.read` / `tag.create` likewise.
+- **Duplicates get them too (decided 2026-12-12):** when the server already has the file,
+  courier still adds the existing asset (ID from the duplicate response) to the folder's
+  albums and tags, so setting options on an existing folder does what it says. Archiving
+  is not applied to duplicates: that would change an asset courier didn't upload.
+- The album/tag calls are queued like uploads: a failed call is retried, not lost, and
+  doesn't re-upload the file.
+- README permission table grows with these; the app's own key gets the extra permissions
+  only when a folder uses the feature (re-login needed for existing accounts).
+
 ## Open decisions
 
 - Linux headless: ship a systemd user unit for `immich-courier run`.
 - Release builds: CI for Windows/Linux (pure Go) + macOS runner (CGO), signing/notarization.
-- Per-folder options (album, post-upload action) in the settings page.
+- Per-folder post-upload action in the settings page.
 
 ### Custom headers (2026-11-22)
 
@@ -350,3 +371,14 @@ So macOS releases ship `immich-courier.app` (zip):
   uploads worked after Allow; enabling Start at login no longer killed the running copy (the plist
   uses `/usr/bin/open`); after logging out and in, the app started, was online and uploaded to the
   LAN server.
+
+### Windows version info and Defender (2026-12-12)
+
+The tester's Defender flagged the exe (`Trojan:Win32/Bearfoos.A!ml`, VirusTotal
+`Wacatac.B!ml`) when they turned on Start at login (HKCU `Run` key). `!ml` = machine-learning
+guess, not a signature. The exe had no version resource at all; v0.2.0 adds one
+(company, product, description, file/product version from the tag, `VS_FF_PRERELEASE` for
+pre-releases and `dev`). Each release's Windows zips get submitted as a false positive at
+microsoft.com/wdsi/filesubmission. Still unsigned; SignPath (free for OSS) is the real fix if
+it keeps happening. Not done: moving Start at login from the `Run` key to a Startup-folder
+shortcut.

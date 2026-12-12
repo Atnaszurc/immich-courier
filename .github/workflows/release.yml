@@ -43,6 +43,10 @@ jobs:
           name="immich-courier-${VERSION}-${GOOS}-${GOARCH}"
           exe=immich-courier; [ "$GOOS" = windows ] && exe=immich-courier.exe
           mkdir -p "pkg/$name" dist
+          # The committed Windows resources say version "dev": stamp the tag.
+          if [ "$GOOS" = windows ]; then
+            (cd cmd/immich-courier && GOOS= GOARCH= go run ../../tools/winres -version "$VERSION" -arch "$GOARCH")
+          fi
           go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "pkg/$name/$exe" ./cmd/immich-courier
           cp LICENSE README.md SECURITY.md "pkg/$name/"
           cd pkg

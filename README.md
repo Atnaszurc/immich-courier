@@ -75,6 +75,17 @@ browser but are served by the app itself on your computer (127.0.0.1 only).
 as a redirect address for Immich's OAuth client in the login provider. Email and
 password or an API key work without that.
 
+**Using your own API key:** give it only these two permissions in Immich
+(Account Settings → API Keys):
+
+| Permission     | Used for                                              |
+| -------------- | ----------------------------------------------------- |
+| `asset.upload` | uploading, and asking the server which files it already has |
+| `user.read`    | showing which account a folder uploads as             |
+
+Nothing else is needed. When you log in with single sign-on or email and password,
+the key the app creates for itself has exactly these two.
+
 **Server behind a proxy with its own login:** if a reverse proxy in front of Immich
 asks for its own credentials (for example basic auth on the API), open **Custom
 headers** when adding the account and enter what the proxy expects, such as
